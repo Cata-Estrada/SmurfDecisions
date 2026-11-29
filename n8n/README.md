@@ -39,6 +39,8 @@ En n8n: **Overview → Credentials → Create credential**.
 
 ## Paso 3 · Importar los flujos
 
+> **Antes de importar el flujo de noticias:** ejecuta `supabase/migracion_ubicacion_alertas.sql` en Supabase → SQL Editor. El flujo guarda `pais`, `lat` y `lng` (el lugar de la noticia para el globo); si esas columnas no existen, las alertas no se guardan. Si ya tenías el flujo de noticias importado, borra el anterior e importa este.
+
 Para cada uno de los 3 archivos de esta carpeta:
 
 1. **Overview → Create workflow** → menú `⋯` (arriba a la derecha) → **Import from File…**

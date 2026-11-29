@@ -131,3 +131,22 @@
 .nav-link-inactive {
   @apply text-slate-300 hover:bg-slate-800/70 hover:text-white;
 }
+
+/* Globo de noticias */
+.globo-pulso {
+  animation: globoPulso 1.8s ease-out infinite;
+}
+@keyframes globoPulso {
+  0%   { transform: scale(.6); opacity: .8; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+.globo-arco {
+  stroke-dasharray: 5 6;
+  animation: globoFlujo 1s linear infinite;
+}
+@keyframes globoFlujo {
+  to { stroke-dashoffset: -22; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .globo-pulso, .globo-arco { animation: none; }
+}

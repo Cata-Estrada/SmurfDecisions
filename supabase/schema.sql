@@ -181,8 +181,16 @@ create table if not exists public.alertas (
   origen              text not null default 'n8n',
   explicacion         text,
   recomendacion_texto text,
+  pais                text,
+  lat                 double precision check (lat between -90 and 90),
+  lng                 double precision check (lng between -180 and 180),
   creada_en           timestamptz not null default now()
 );
+-- Ubicación para el globo de Noticias (la llena Gemini en n8n). En una base que
+-- ya existía, estas líneas agregan las columnas sin tocar los datos.
+alter table public.alertas add column if not exists pais text;
+alter table public.alertas add column if not exists lat double precision check (lat between -90 and 90);
+alter table public.alertas add column if not exists lng double precision check (lng between -180 and 180);
 create unique index if not exists alertas_empresa_enlace_uidx
   on public.alertas (empresa_id, enlace) where enlace is not null;
 create index if not exists alertas_empresa_fecha_idx

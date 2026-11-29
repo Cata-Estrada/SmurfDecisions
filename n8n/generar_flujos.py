@@ -179,7 +179,10 @@ Evalúa la noticia y responde SOLO con JSON válido, sin texto adicional:
  "probabilidad": 1 a 5,
  "impacto": 1 a 5,
  "resumen_es": "una frase en español con el hecho principal",
- "explicacion": "máximo 2 frases: por qué importa para la compra de cacao de la cooperativa"}
+ "explicacion": "máximo 2 frases: por qué importa para la compra de cacao de la cooperativa",
+ "lugar": "país o ciudad principal donde ocurre el hecho, en español (ej.: Costa de Marfil, Nueva York, Tumaco); vacío si no hay uno claro",
+ "lat": latitud aproximada de ese lugar o null,
+ "lng": longitud aproximada de ese lugar o null}
 
 Guía de drivers:
 - precio_internacional: bolsa de Nueva York o Londres, futuros, precios récord.
@@ -192,7 +195,7 @@ Guía de drivers:
 efecto_precio es el efecto esperado sobre el precio internacional del cacao (sube, baja o neutral).
 relevante es true solo si la noticia puede afectar el precio del cacao, la oferta, la demanda o la operación de compra de la cooperativa en los próximos 12 meses.
 probabilidad: qué tan probable es que el hecho afecte a la cooperativa. impacto: qué tan grave sería.
-No inventes datos que no estén en la noticia.
+No inventes datos que no estén en la noticia. lugar, lat y lng ubican la noticia en el mapa de la aplicación: si la noticia no ocurre en un lugar claro, deja lugar vacío y lat y lng en null.
 
 NOTICIA
 Título: {{ $json.titulo }}
@@ -238,13 +241,24 @@ if (r && (r.relevante === false || r.relevante === 'false')) {
   return { json: { ...base, relevante: false, motivo: 'no_relevante' } };
 }
 
+// Ubicación para el globo de la app: solo si las coordenadas son válidas.
+const num = v => (v === null || v === undefined || v === '') ? null : (Number.isFinite(Number(v)) ? Number(v) : null);
+const latG = r ? num(r.lat) : null;
+const lngG = r ? num(r.lng) : null;
+const coordenadasOk = latG !== null && lngG !== null && Math.abs(latG) <= 90 && Math.abs(lngG) <= 180 && !(latG === 0 && lngG === 0);
+const ubicacion = {
+  pais: r && typeof r.lugar === 'string' && r.lugar.trim() ? r.lugar.trim().slice(0, 80) : null,
+  lat: coordenadasOk ? latG : null,
+  lng: coordenadasOk ? lngG : null
+};
+
 // 4) Respuesta incompleta: se guarda sin clasificar para que el analista la revise.
 const escala = v => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= 1 && n <= 5 ? n : null; };
 const p = r ? escala(r.probabilidad) : null;
 const i = r ? escala(r.impacto) : null;
 const driver = r && DRIVERS.includes(r.driver) ? r.driver : null;
 if (!r || j.error || p === null || i === null || driver === null) {
-  return { json: { ...base, relevante: true, estado: 'sin_clasificar',
+  return { json: { ...base, ...ubicacion, relevante: true, estado: 'sin_clasificar',
     factor: driver, efecto_precio: r && EFECTOS.includes(r.efecto_precio) ? r.efecto_precio : null,
     explicacion: ('Gemini no devolvió una clasificación completa; revisar manualmente. Detalle: '
       + (j.error ? JSON.stringify(j.error) : (txt || JSON.stringify(j))).replace(/\s+/g, ' ')).slice(0, 600) } };
@@ -257,6 +271,7 @@ const puntaje = p * i;
 
 return { json: {
   ...base,
+  ...ubicacion,
   relevante: true,
   estado: 'pendiente',
   factor: driver,
@@ -310,7 +325,7 @@ noticias_nodos = [
         (c, '={{ $json.%s ?? null }}' % c) for c in [
             'titulo', 'resumen', 'enlace', 'fuente', 'fecha_publicacion', 'factor', 'area',
             'tipo_evento', 'efecto_precio', 'probabilidad', 'impacto', 'puntaje', 'nivel',
-            'estado', 'decision', 'origen', 'explicacion', 'empresa_id']
+            'estado', 'decision', 'origen', 'explicacion', 'empresa_id', 'pais', 'lat', 'lng']
     ], onError='continueRegularOutput'),
     nodo('Pausa (límite de Gemini)', 'n8n-nodes-base.wait', 1.1, [3340, 80], {'amount': 5},
          webhookId=uid('pausa-noticias')),
