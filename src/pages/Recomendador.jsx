@@ -4,17 +4,7 @@
 // para dar una acción por calidad. Las reglas son editables por el gerente.
 // ==============================================================================
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  Check,
-  Clock,
-  Lightbulb,
-  Pencil,
-  RotateCcw,
-  ShieldAlert,
-  X,
-  XCircle
-} from 'lucide-react';
+import { AlertTriangle, Check, Lightbulb, RotateCcw, ShieldAlert, XCircle } from 'lucide-react';
 import { useAuth } from '../lib/authContext';
 import { usePanelCompra } from '../lib/useCompraCacao';
 import {
@@ -24,127 +14,109 @@ import {
   getReglas,
   guardarReglaCompra
 } from '../lib/dataService';
-import {
-  ETIQUETA_COBERTURA,
-  ETIQUETA_NIVEL,
-  REGLAS_COMPRA_PREDETERMINADAS
-} from '../lib/compraCacao';
+import { ETIQUETA_COBERTURA, ETIQUETA_NIVEL, REGLAS_COMPRA_PREDETERMINADAS } from '../lib/compraCacao';
 import { EFECTOS_PRECIO, nombreDriver, nombreTipoEvento } from '../lib/catalogos';
 import { formatearFechaPublicacion } from '../lib/fechas';
 import { mostrarMillones, mostrarNumero, mostrarPesos, mostrarPorcentaje } from '../lib/formato';
 import Semaforo from '../components/Semaforo';
 import NivelBadge from '../components/NivelBadge';
+import InfoTip from '../components/InfoTip';
 
 const NIVELES = ['bajo', 'medio', 'alto'];
 const COBERTURAS = ['deficit', 'ajustada', 'holgada'];
+const RANGO_COBERTURA = { deficit: 'menos de 100 %', ajustada: '100 – 120 %', holgada: 'más de 120 %' };
+const RANGO_NIVEL = { bajo: 'bajo el P25', medio: 'P25 – P75', alto: 'sobre el P75' };
 const DIAS_SENALES = 14;
+const TINTE = {
+  verde: 'bg-emerald-50 text-emerald-800',
+  amarillo: 'bg-amber-50 text-amber-900',
+  rojo: 'bg-rose-50 text-rose-800'
+};
+const COLUMNAS = [
+  { decision: 'pendiente', titulo: 'Por decidir' },
+  { decision: 'aceptada', titulo: 'Aceptadas' },
+  { decision: 'descartada', titulo: 'Descartadas' }
+];
 
-function SenalesNoticias({ alertas }) {
-  const desde = Date.now() - DIAS_SENALES * 24 * 60 * 60 * 1000;
-  const recientes = alertas.filter((a) =>
-    a.estado === 'validada' &&
-    new Date(a.fecha_publicacion || a.creada_en).getTime() >= desde
-  );
-  const porValidar = alertas.filter((a) =>
-    ['pendiente', 'sin_clasificar'].includes(a.estado) &&
-    new Date(a.fecha_publicacion || a.creada_en).getTime() >= desde
-  ).length;
-  const sube = recientes.filter((a) => a.efecto_precio === 'sube').length;
-  const baja = recientes.filter((a) => a.efecto_precio === 'baja').length;
-  const texto = recientes.length === 0
-    ? 'Sin noticias validadas'
-    : sube > baja ? 'Presión al alza' : baja > sube ? 'Presión a la baja' : 'Señales mixtas';
+function Tarjeta({ className = '', children, ...props }) {
+  return <section className={`rounded-2xl border border-slate-200 bg-white p-5 ${className}`} {...props}>{children}</section>;
+}
+
+function Dato({ titulo, valor, detalle, destacado = false }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Noticias ({DIAS_SENALES} días)</p>
-      <p className="mt-1 text-lg font-bold text-slate-900">{texto}</p>
-      <p className="mt-1 text-xs text-slate-500">{sube} al alza · {baja} a la baja · {recientes.length - sube - baja} neutrales</p>
-      {porValidar > 0 && (
-        <p className="mt-1 text-xs font-semibold text-amber-800">
-          {porValidar} noticia(s) por validar en Noticias del cacao: solo cuentan las validadas.
-        </p>
-      )}
-    </div>
+    <Tarjeta>
+      <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">{titulo}</p>
+      <p className={`mt-1 font-display text-xl font-bold ${destacado ? 'text-rose-700' : 'text-tinta'}`}>{valor}</p>
+      {detalle && <p className="mt-1 text-xs text-slate-500">{detalle}</p>}
+    </Tarjeta>
   );
 }
 
-function CeldaRegla({ regla, activa, puedeEditar, onGuardar }) {
-  const [editando, setEditando] = useState(false);
+function EditorRegla({ regla, puedeEditar, onGuardar }) {
   const [borrador, setBorrador] = useState(regla);
   const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState('');
+  const [mensaje, setMensaje] = useState(null);
 
-  useEffect(() => setBorrador(regla), [regla]);
+  useEffect(() => { setBorrador(regla); setMensaje(null); }, [regla]);
 
   async function guardar() {
     setGuardando(true);
-    setError('');
+    setMensaje(null);
     try {
       await onGuardar(borrador);
-      setEditando(false);
+      setMensaje({ ok: true, texto: 'Regla guardada.' });
     } catch (errorGuardado) {
-      setError(errorGuardado.message);
+      setMensaje({ ok: false, texto: errorGuardado.message });
     } finally {
       setGuardando(false);
     }
   }
 
-  if (editando) {
-    return (
-      <td className="border border-slate-200 p-2 align-top">
-        <div className="space-y-1.5">
-          <input
-            value={borrador.titulo}
-            onChange={(e) => setBorrador({ ...borrador, titulo: e.target.value })}
-            className="w-full rounded border border-slate-300 px-2 py-1 text-xs"
-            aria-label="Título de la regla"
-          />
-          <textarea
-            value={borrador.recomendacion}
-            onChange={(e) => setBorrador({ ...borrador, recomendacion: e.target.value })}
-            rows={3}
-            className="w-full rounded border border-slate-300 px-2 py-1 text-xs"
-            aria-label="Recomendación"
-          />
-          <select
-            value={borrador.semaforo}
-            onChange={(e) => setBorrador({ ...borrador, semaforo: e.target.value })}
-            className="w-full rounded border border-slate-300 px-2 py-1 text-xs"
-            aria-label="Color del semáforo"
-          >
-            <option value="verde">Verde</option>
-            <option value="amarillo">Amarillo</option>
-            <option value="rojo">Rojo</option>
-          </select>
-          {error && <p className="text-[11px] text-rose-700">{error}</p>}
-          <div className="flex gap-1">
-            <button type="button" onClick={guardar} disabled={guardando || !borrador.titulo.trim() || !borrador.recomendacion.trim()}
-              className="inline-flex items-center gap-1 rounded bg-slate-900 px-2 py-1 text-[11px] font-semibold text-white disabled:opacity-50">
-              <Check className="h-3 w-3" /> Guardar
-            </button>
-            <button type="button" onClick={() => { setBorrador(regla); setEditando(false); setError(''); }}
-              className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-[11px] text-slate-600">
-              <X className="h-3 w-3" /> Cancelar
-            </button>
-          </div>
-        </div>
-      </td>
-    );
-  }
+  const cambio = borrador.titulo !== regla.titulo || borrador.recomendacion !== regla.recomendacion || borrador.semaforo !== regla.semaforo;
+  const campo = 'w-full rounded-lg border border-slate-300 bg-white px-3 text-sm disabled:bg-slate-50 disabled:text-slate-600';
 
   return (
-    <td className={`border p-3 align-top ${activa ? 'border-slate-900 bg-slate-50 ring-2 ring-inset ring-slate-900' : 'border-slate-200'}`}>
-      <div className="flex items-start justify-between gap-2">
-        <Semaforo color={regla.semaforo} etiqueta={regla.titulo} />
-        {puedeEditar && (
-          <button type="button" onClick={() => setEditando(true)} className="text-slate-400 hover:text-slate-700" aria-label={`Editar regla ${regla.titulo}`}>
-            <Pencil className="h-3.5 w-3.5" />
+    <div className="flex flex-col gap-3">
+      <h3 className="font-display text-base font-semibold text-tinta">
+        Precio {ETIQUETA_NIVEL[regla.nivel_precio].toLowerCase()} · caja {ETIQUETA_COBERTURA[regla.cobertura].toLowerCase()}
+      </h3>
+      <label className="block text-sm">
+        <span className="mb-1 block text-slate-600">Título de la regla</span>
+        <input value={borrador.titulo} onChange={(e) => setBorrador({ ...borrador, titulo: e.target.value })}
+          disabled={!puedeEditar} className={`${campo} min-h-[40px]`} />
+      </label>
+      <label className="block text-sm">
+        <span className="mb-1 block text-slate-600">Recomendación</span>
+        <textarea value={borrador.recomendacion} onChange={(e) => setBorrador({ ...borrador, recomendacion: e.target.value })}
+          rows={3} disabled={!puedeEditar} className={`${campo} py-2`} />
+      </label>
+      <label className="block text-sm">
+        <span className="mb-1 block text-slate-600">Color del semáforo</span>
+        <select value={borrador.semaforo} onChange={(e) => setBorrador({ ...borrador, semaforo: e.target.value })}
+          disabled={!puedeEditar} className={`${campo} min-h-[40px]`}>
+          <option value="verde">Verde</option>
+          <option value="amarillo">Amarillo</option>
+          <option value="rojo">Rojo</option>
+        </select>
+      </label>
+      {puedeEditar ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" onClick={guardar}
+            disabled={guardando || !cambio || !borrador.titulo.trim() || !borrador.recomendacion.trim()}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700 disabled:opacity-40">
+            <Check className="h-4 w-4" /> {guardando ? 'Guardando…' : 'Guardar regla'}
           </button>
-        )}
-      </div>
-      <p className="mt-1.5 text-[11px] leading-snug text-slate-600">{regla.recomendacion}</p>
-      {activa && <p className="mt-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-900">Situación actual</p>}
-    </td>
+          {cambio && (
+            <button type="button" onClick={() => setBorrador(regla)} className="text-sm text-slate-500 hover:text-tinta">Deshacer</button>
+          )}
+          {mensaje && <span role="status" className={`text-sm ${mensaje.ok ? 'text-emerald-700' : 'text-rose-700'}`}>{mensaje.texto}</span>}
+        </div>
+      ) : (
+        <p className="flex items-center gap-1.5 text-xs text-slate-500">
+          <ShieldAlert className="h-3.5 w-3.5" /> Solo el Gerente puede editar las reglas.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -156,8 +128,8 @@ export default function Recomendador() {
   const [plan, setPlan] = useState([]);
   const [alertas, setAlertas] = useState([]);
   const [procesandoId, setProcesandoId] = useState(null);
-  const [filtroDecision, setFiltroDecision] = useState('pendiente');
   const [error, setError] = useState('');
+  const [celda, setCelda] = useState(null);
 
   useEffect(() => {
     if (!empresaId) return;
@@ -210,116 +182,155 @@ export default function Recomendador() {
 
   if (panel.cargando) {
     return (
-      <div className="flex items-center justify-center py-20 text-sm text-slate-500">
-        <Clock className="mr-2 h-5 w-5 animate-spin" />
-        Cruzando precio, caja y alertas…
+      <div className="space-y-5" aria-label="Cargando recomendador">
+        <div className="h-9 w-56 animate-pulse rounded-lg bg-slate-200" />
+        <div className="grid gap-4 sm:grid-cols-4">{[1, 2, 3, 4].map((k) => <div key={k} className="h-24 animate-pulse rounded-2xl bg-slate-200" />)}</div>
+        <div className="h-72 animate-pulse rounded-2xl bg-slate-200" />
       </div>
     );
   }
 
   const { calculo, mercado } = panel;
-  const alertasValidadas = alertas.filter((a) => a.estado === 'validada');
-  const alertasFiltradas = alertasValidadas.filter((a) => filtroDecision === 'todas' || a.decision === filtroDecision);
+  const claveHoy = calculo.nivelPrecio && calculo.cobertura ? `${calculo.nivelPrecio}|${calculo.cobertura}` : null;
+  const claveSel = celda || claveHoy || 'medio|ajustada';
+  const reglaSel = matriz[claveSel];
+  const puedeEditar = permisos.puedeGestionarReglas && reglasCompra.length > 0;
+
+  const desde = Date.now() - DIAS_SENALES * 86400000;
+  const recientes = alertas.filter((a) => a.estado === 'validada' && new Date(a.fecha_publicacion || a.creada_en).getTime() >= desde);
+  const porValidar = alertas.filter((a) => ['pendiente', 'sin_clasificar'].includes(a.estado) && new Date(a.fecha_publicacion || a.creada_en).getTime() >= desde).length;
+  const sube = recientes.filter((a) => a.efecto_precio === 'sube').length;
+  const baja = recientes.filter((a) => a.efecto_precio === 'baja').length;
+  const senal = recientes.length === 0 ? 'Sin validadas' : sube > baja ? 'Presión al alza' : baja > sube ? 'Presión a la baja' : 'Señales mixtas';
+  const validadas = alertas.filter((a) => a.estado === 'validada');
 
   return (
-    <div className="space-y-6">
-      <header className="border-b border-slate-200 pb-5">
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">Recomendador de momento de compra</h1>
-        <p className="mt-1 max-w-3xl text-sm text-slate-600">
-          Acción por calidad según la posición del precio, la cobertura de caja y las alertas. Son reglas de partida que la cooperativa debe validar, no pronósticos.
+    <div className="space-y-5">
+      <header>
+        <h1 className="font-display text-3xl font-bold tracking-tight text-tinta">Recomendador</h1>
+        <p className="mt-1 flex items-center gap-1 text-sm text-slate-500">
+          Momento de compra según precio y caja
+          <InfoTip texto="Son reglas de partida que la cooperativa debe validar, no pronósticos. Cruzan la posición del precio frente a sus percentiles con la cobertura de caja." />
         </p>
       </header>
 
       {(panel.error || panel.errorMercado || error) && (
-        <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
           {panel.error || error || panel.errorMercado}
         </div>
       )}
 
-      {/* Situación */}
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Posición del precio</p>
-          <p className="mt-1 text-lg font-bold text-slate-900">{ETIQUETA_NIVEL[mercado.nivelPrecio] || '—'}</p>
-          <p className="mt-1 text-xs text-slate-500">
-            P25 US$ {mostrarNumero(mercado.percentil25, { maximumFractionDigits: 0 })} · P75 US$ {mostrarNumero(mercado.percentil75, { maximumFractionDigits: 0 })} ({mercado.ventanaDias} días)
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Dato titulo="Posición del precio" valor={ETIQUETA_NIVEL[mercado.nivelPrecio] || '—'}
+          detalle={`P25 US$ ${mostrarNumero(mercado.percentil25, { maximumFractionDigits: 0 })} · P75 US$ ${mostrarNumero(mercado.percentil75, { maximumFractionDigits: 0 })} (${mercado.ventanaDias} días)`} />
+        <Dato titulo="Movimiento reciente" valor={mostrarPorcentaje(mercado.variacionPct, { signo: true })} destacado={mercado.alertaVariacion}
+          detalle={`En ${mercado.diasVariacion} días hábiles · alerta sobre ${mostrarNumero(mercado.umbralVariacion)} %`} />
+        <Dato titulo="Cobertura de caja"
+          valor={`${ETIQUETA_COBERTURA[calculo.cobertura] || '—'}${calculo.coberturaPct != null ? ` · ${mostrarPorcentaje(calculo.coberturaPct)}` : ''}`}
+          detalle={`Capital ${mostrarMillones(calculo.capitalRequerido)} · Caja ${mostrarMillones(panel.configuracion.caja_disponible_cop)}`} />
+        <Dato titulo={`Noticias (${DIAS_SENALES} días)`} valor={senal}
+          detalle={`${sube} al alza · ${baja} a la baja${porValidar > 0 ? ` · ${porValidar} por validar` : ''}`} />
+      </div>
+
+      {/* Matriz de reglas */}
+      <div className="grid gap-5 lg:grid-cols-5">
+        <Tarjeta className="lg:col-span-3" aria-label="Reglas del recomendador">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-lg font-semibold text-tinta">Precio × cobertura de caja</h2>
+            <span className="text-xs text-slate-500">Toca una casilla para ver su regla</span>
+          </div>
+          <div className="mt-4 grid grid-cols-[96px_repeat(3,minmax(0,1fr))] gap-1.5">
+            <span />
+            {COBERTURAS.map((c) => (
+              <span key={c} className="text-center text-[11px] leading-tight text-slate-500">
+                <strong className="block text-slate-700">{ETIQUETA_COBERTURA[c]}</strong>{RANGO_COBERTURA[c]}
+              </span>
+            ))}
+            {NIVELES.map((nivel) => (
+              <React.Fragment key={nivel}>
+                <span className="flex flex-col justify-center text-xs text-slate-700">
+                  <strong>Precio {ETIQUETA_NIVEL[nivel].toLowerCase()}</strong>
+                  <span className="text-[11px] text-slate-500">{RANGO_NIVEL[nivel]}</span>
+                </span>
+                {COBERTURAS.map((cobertura) => {
+                  const clave = `${nivel}|${cobertura}`;
+                  const regla = matriz[clave];
+                  const esHoy = clave === claveHoy;
+                  const elegida = clave === claveSel;
+                  return (
+                    <button
+                      key={clave}
+                      type="button"
+                      onClick={() => setCelda(clave)}
+                      aria-pressed={elegida}
+                      className={`relative min-h-[64px] rounded-xl px-2 py-2.5 text-sm font-semibold leading-tight ${TINTE[regla?.semaforo] || 'bg-slate-50 text-slate-600'} ${
+                        elegida ? 'ring-2 ring-tinta' : 'hover:brightness-[.97]'
+                      }`}
+                    >
+                      {esHoy && <span className="absolute -top-2 right-1 rounded-full bg-tinta px-1.5 text-[10px] font-semibold text-white">HOY</span>}
+                      {regla?.titulo || '—'}
+                    </button>
+                  );
+                })}
+              </React.Fragment>
+            ))}
+          </div>
+          <p className="mt-4 flex items-start gap-1.5 text-xs text-slate-500">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            Si el precio de compra de una calidad queda bajo su costo de producción, esa calidad pasa a rojo (precio de equilibrio).
           </p>
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Movimiento reciente</p>
-          <p className={`mt-1 text-lg font-bold ${mercado.alertaVariacion ? 'text-rose-700' : 'text-slate-900'}`}>
-            {mostrarPorcentaje(mercado.variacionPct, { signo: true })}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">
-            En {mercado.diasVariacion} días hábiles · alerta sobre {mostrarNumero(mercado.umbralVariacion)} %
-          </p>
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Cobertura de caja</p>
-          <p className="mt-1 text-lg font-bold text-slate-900">
-            {ETIQUETA_COBERTURA[calculo.cobertura] || '—'} {calculo.coberturaPct != null && `(${mostrarPorcentaje(calculo.coberturaPct)})`}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">Capital {mostrarMillones(calculo.capitalRequerido)} · Caja {mostrarMillones(panel.configuracion.caja_disponible_cop)}</p>
-        </div>
-        <SenalesNoticias alertas={alertas} />
-      </section>
+        </Tarjeta>
+
+        <Tarjeta className="lg:col-span-2" aria-label="Regla seleccionada">
+          {reglaSel ? <EditorRegla regla={reglaSel} puedeEditar={puedeEditar} onGuardar={guardarRegla} /> : <p className="text-sm text-slate-500">Sin regla.</p>}
+        </Tarjeta>
+      </div>
 
       {/* Por calidad */}
-      <section>
-        <h2 className="mb-3 text-sm font-bold text-slate-900">Ventana de compra por calidad</h2>
+      <section aria-label="Ventana de compra por calidad">
+        <h2 className="mb-3 font-display text-lg font-semibold text-tinta">Ventana de compra por calidad</h2>
         {calculo.calidades.length === 0 ? (
-          <p className="rounded-md border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">No hay calidades registradas.</p>
+          <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">No hay calidades registradas.</p>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {calculo.calidades.map((calidad) => (
-              <article key={calidad.id || calidad.nombre} className="flex flex-col rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+              <article key={calidad.id || calidad.nombre}
+                className={`flex flex-col rounded-2xl border p-5 ${calidad.debajoCostoProduccion ? 'border-rose-200 bg-rose-50/40' : 'border-slate-200 bg-white'}`}>
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-sm font-bold text-slate-900">
+                  <h3 className="font-display text-base font-semibold text-tinta">
                     {calidad.nombre}
-                    {calidad.esMayorMargen && (
-                        <span className="ml-2 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">Mayor margen</span>
-                      )}
+                    {calidad.esMayorMargen && <span className="ml-2 rounded-full bg-marca-50 px-2 py-0.5 text-[11px] font-semibold text-marca-700">Mayor margen</span>}
                   </h3>
                   {calidad.semaforo && <Semaforo color={calidad.semaforo} />}
                 </div>
-                <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">
+                <p className="mt-1 font-display text-2xl font-bold tabular-nums text-tinta">
                   {calidad.lista ? `${mostrarPesos(calidad.precioCompraCopKg)}/kg` : 'Datos incompletos'}
                 </p>
                 {calidad.percentil25CopKg != null && (
-                  <p className="text-[11px] text-slate-500">Rango habitual {mostrarPesos(calidad.percentil25CopKg)} – {mostrarPesos(calidad.percentil75CopKg)}</p>
+                  <p className="text-xs text-slate-500">Rango habitual {mostrarPesos(calidad.percentil25CopKg)} – {mostrarPesos(calidad.percentil75CopKg)}</p>
                 )}
                 {calidad.recomendacion ? (
-                  <div className="mt-3 flex-1 rounded-md bg-slate-50 p-3 text-xs text-slate-700">
-                    <p className="font-semibold text-slate-900">{calidad.recomendacion.titulo}</p>
+                  <div className="mt-3 flex-1 rounded-xl bg-fondo p-3 text-sm text-slate-700">
+                    <p className="font-semibold text-tinta">{calidad.recomendacion.titulo}</p>
                     <p className="mt-1 leading-relaxed">{calidad.recomendacion.recomendacion}</p>
                   </div>
                 ) : (
-                  <p className="mt-3 flex-1 text-xs text-slate-500">Sin recomendación: faltan datos de precio o parámetros.</p>
+                  <p className="mt-3 flex-1 text-sm text-slate-500">Sin recomendación: faltan datos de precio o parámetros.</p>
                 )}
-                <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 text-[11px]">
-                  <div>
-                    <dt className="text-slate-500">Volumen del cálculo</dt>
-                    <dd className="font-semibold text-slate-800">{mostrarNumero(calidad.volumen_kg)} kg</dd>
-                  </div>
-                  <div>
-                    <dt className="text-slate-500">Pendiente en el plan</dt>
-                    <dd className="font-semibold text-slate-800">{mostrarNumero(pendientePorCalidad[calidad.id] || 0)} kg</dd>
-                  </div>
+                <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 text-xs">
+                  <div><dt className="text-slate-500">Volumen del cálculo</dt><dd className="font-semibold text-tinta">{mostrarNumero(calidad.volumen_kg)} kg</dd></div>
+                  <div><dt className="text-slate-500">Pendiente en el plan</dt><dd className="font-semibold text-tinta">{mostrarNumero(pendientePorCalidad[calidad.id] || 0)} kg</dd></div>
                   <div>
                     <dt className="text-slate-500">Alcanza la caja</dt>
-                    <dd className="font-semibold text-slate-800">
-                      {calidad.kgAlcanzables != null ? `${mostrarNumero(calidad.kgAlcanzables, { maximumFractionDigits: 0 })} kg` : '—'}
-                    </dd>
+                    <dd className="font-semibold text-tinta">{calidad.kgAlcanzables != null ? `${mostrarNumero(calidad.kgAlcanzables, { maximumFractionDigits: 0 })} kg` : '—'}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500">Solo esta calidad, toda la caja</dt>
-                    <dd className="font-semibold text-slate-800">
-                      {calidad.kgMaximosSoloEstaCalidad != null ? `${mostrarNumero(calidad.kgMaximosSoloEstaCalidad, { maximumFractionDigits: 0 })} kg` : '—'}
-                    </dd>
+                    <dt className="flex items-center gap-0.5 text-slate-500">Toda la caja aquí <InfoTip texto="Kilos de esta calidad que se podrían pagar si toda la caja (descontado el colchón) se usara solo en ella." /></dt>
+                    <dd className="font-semibold text-tinta">{calidad.kgMaximosSoloEstaCalidad != null ? `${mostrarNumero(calidad.kgMaximosSoloEstaCalidad, { maximumFractionDigits: 0 })} kg` : '—'}</dd>
                   </div>
                   <div className="col-span-2">
                     <dt className="text-slate-500">Margen de la cooperativa</dt>
-                    <dd className="font-semibold text-slate-800">
+                    <dd className="font-semibold text-tinta">
                       {calidad.margenCooperativaCopKg != null
                         ? `${mostrarPesos(calidad.margenCooperativaCopKg)}/kg · ${mostrarPorcentaje(calidad.margenPorPesoPct)} por peso invertido`
                         : '—'}
@@ -328,9 +339,7 @@ export default function Recomendador() {
                   {calidad.margenProductorCopKg != null && (
                     <div className="col-span-2">
                       <dt className="text-slate-500">Precio menos costo de producción</dt>
-                      <dd className={`font-semibold ${calidad.debajoCostoProduccion ? 'text-rose-700' : 'text-slate-800'}`}>
-                        {mostrarPesos(calidad.margenProductorCopKg)}/kg
-                      </dd>
+                      <dd className={`font-semibold ${calidad.debajoCostoProduccion ? 'text-rose-700' : 'text-tinta'}`}>{mostrarPesos(calidad.margenProductorCopKg)}/kg</dd>
                     </div>
                   )}
                 </dl>
@@ -340,139 +349,81 @@ export default function Recomendador() {
         )}
       </section>
 
-      {/* Matriz de reglas */}
-      <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 className="text-sm font-bold text-slate-900">Reglas del recomendador</h2>
-            <p className="mt-0.5 text-xs text-slate-500">Posición del precio × cobertura de caja. El recuadro marcado es la situación de hoy.</p>
-          </div>
-          {!permisos.puedeGestionarReglas && <span className="text-[11px] text-slate-500">Solo el Gerente puede editarlas.</span>}
+      {/* Decisiones */}
+      <section aria-label="Decisiones sobre alertas validadas" className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="flex items-center gap-1 font-display text-lg font-semibold text-tinta">
+            Decisiones sobre noticias validadas
+            <InfoTip texto="Cada tipo de evento tiene una acción sugerida y un área responsable. Solo aparecen las noticias que el analista ya validó." />
+          </h2>
+          {!permisos.puedeAprobarDecisiones && (
+            <span className="flex items-center gap-1.5 text-xs text-slate-500">
+              <ShieldAlert className="h-3.5 w-3.5" /> Rol {rol}: aceptar o descartar requiere el rol Gerente.
+            </span>
+          )}
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] border-collapse text-left text-xs">
-            <thead>
-              <tr>
-                <th className="w-28 p-2 text-[10px] uppercase tracking-wide text-slate-500">Precio \ Caja</th>
-                {COBERTURAS.map((c) => (
-                  <th key={c} className="p-2 text-[10px] uppercase tracking-wide text-slate-500">{ETIQUETA_COBERTURA[c]}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {NIVELES.map((nivel) => (
-                <tr key={nivel}>
-                  <th className="border border-slate-200 bg-slate-50 p-2 text-xs font-semibold text-slate-700">{ETIQUETA_NIVEL[nivel]}</th>
-                  {COBERTURAS.map((cobertura) => {
-                    const regla = matriz[`${nivel}|${cobertura}`];
-                    return regla ? (
-                      <CeldaRegla
-                        key={cobertura}
-                        regla={regla}
-                        activa={calculo.nivelPrecio === nivel && calculo.cobertura === cobertura}
-                        puedeEditar={permisos.puedeGestionarReglas && reglasCompra.length > 0}
-                        onGuardar={guardarRegla}
-                      />
-                    ) : <td key={cobertura} className="border border-slate-200 p-2">—</td>;
+        <div className="grid gap-4 lg:grid-cols-3">
+          {COLUMNAS.map((col) => {
+            const tarjetas = validadas.filter((a) => a.decision === col.decision);
+            return (
+              <div key={col.decision} className="flex flex-col gap-2.5 rounded-2xl bg-slate-200/60 p-3">
+                <div className="flex items-center justify-between px-1">
+                  <h3 className="text-sm font-semibold text-slate-700">{col.titulo}</h3>
+                  <span className="rounded-full bg-white px-2 text-xs font-semibold text-slate-700">{tarjetas.length}</span>
+                </div>
+                <div className="flex max-h-[560px] flex-col gap-2.5 overflow-y-auto">
+                  {tarjetas.length === 0 && <p className="px-1 py-4 text-center text-xs text-slate-500">Nada aquí.</p>}
+                  {tarjetas.map((alerta) => {
+                    const regla = reglasNoticias[alerta.tipo_evento];
+                    const efecto = EFECTOS_PRECIO[alerta.efecto_precio];
+                    const ocupado = procesandoId === alerta.id;
+                    return (
+                      <article key={alerta.id} className="rounded-xl border border-slate-200 bg-white p-3.5">
+                        <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                          <span className="truncate">{nombreDriver(alerta.factor)} · {nombreTipoEvento(alerta.tipo_evento)}</span>
+                          {alerta.puntaje && <span className="ml-auto shrink-0"><NivelBadge nivel={alerta.nivel} puntaje={alerta.puntaje} size="sm" /></span>}
+                        </div>
+                        <p className="mt-1.5 text-sm font-medium leading-snug text-tinta">{alerta.titulo}</p>
+                        <div className="mt-2 rounded-lg bg-fondo p-2.5 text-xs">
+                          <p className="flex items-start gap-1.5 font-semibold text-tinta">
+                            <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                            {regla?.accion || 'Sin acción configurada para este tipo de evento.'}
+                          </p>
+                          <p className="mt-1 text-slate-600">Responsable: <strong>{regla?.area_responsable || 'Sin asignar'}</strong></p>
+                          {alerta.recomendacion_texto && <p className="mt-1 text-slate-700">{alerta.recomendacion_texto}</p>}
+                        </div>
+                        <p className="mt-2 text-[11px] text-slate-500">
+                          {efecto ? `${efecto.etiqueta} · ` : ''}{alerta.fuente} · {formatearFechaPublicacion(alerta.fecha_publicacion)}
+                        </p>
+                        {permisos.puedeAprobarDecisiones && (
+                          <div className="mt-2.5 flex gap-2">
+                            {alerta.decision === 'pendiente' ? (
+                              <>
+                                <button type="button" onClick={() => cambiarDecision(alerta.id, 'descartada')} disabled={ocupado}
+                                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">
+                                  <XCircle className="h-3.5 w-3.5" /> Descartar
+                                </button>
+                                <button type="button" onClick={() => cambiarDecision(alerta.id, 'aceptada')} disabled={ocupado}
+                                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-lg bg-marca-600 text-xs font-semibold text-white hover:bg-marca-700 disabled:opacity-40">
+                                  <Check className="h-3.5 w-3.5" /> Aceptar
+                                </button>
+                              </>
+                            ) : (
+                              <button type="button" onClick={() => cambiarDecision(alerta.id, 'pendiente')} disabled={ocupado}
+                                className="inline-flex min-h-[38px] items-center gap-1 rounded-lg px-2 text-xs text-slate-500 hover:text-tinta disabled:opacity-30">
+                                <RotateCcw className="h-3.5 w-3.5" /> Reabrir
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </article>
+                    );
                   })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                </div>
+              </div>
+            );
+          })}
         </div>
-        <p className="mt-3 flex items-start gap-1.5 text-[11px] text-slate-500">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          Además, si el precio de compra de una calidad queda bajo su costo de producción, esa calidad pasa a rojo (alerta de precio de equilibrio).
-        </p>
-      </section>
-
-      {/* Decisiones sobre alertas */}
-      <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-sm font-bold text-slate-900">Decisiones sobre alertas validadas</h2>
-            <p className="mt-0.5 text-xs text-slate-500">Cada tipo de evento tiene una acción sugerida y un área responsable.</p>
-          </div>
-          <div className="inline-flex rounded-md border border-slate-200 bg-white p-0.5">
-            {['pendiente', 'aceptada', 'descartada', 'todas'].map((opcion) => (
-              <button
-                key={opcion}
-                type="button"
-                onClick={() => setFiltroDecision(opcion)}
-                className={`rounded px-2.5 py-1 text-xs font-medium capitalize ${filtroDecision === opcion ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
-              >
-                {opcion}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {!permisos.puedeAprobarDecisiones && (
-          <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50 p-3 text-xs text-slate-700">
-            <ShieldAlert className="h-4 w-4 shrink-0 text-slate-500" />
-            Rol {rol}: puedes consultar; aceptar o descartar requiere el rol Gerente.
-          </div>
-        )}
-
-        {alertasFiltradas.length === 0 ? (
-          <p className="p-8 text-center text-xs text-slate-500">No hay alertas validadas con ese estado.</p>
-        ) : (
-          <ul className="divide-y divide-slate-100">
-            {alertasFiltradas.map((alerta) => {
-              const regla = reglasNoticias[alerta.tipo_evento];
-              const efecto = EFECTOS_PRECIO[alerta.efecto_precio];
-              const ocupado = procesandoId === alerta.id;
-              return (
-                <li key={alerta.id} className="p-4">
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                        {nombreDriver(alerta.factor)} · {nombreTipoEvento(alerta.tipo_evento)}
-                      </p>
-                      <p className="text-sm font-semibold leading-snug text-slate-900">{alerta.titulo}</p>
-                      <p className="mt-0.5 text-[11px] text-slate-500">{alerta.fuente} · {formatearFechaPublicacion(alerta.fecha_publicacion)}</p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      {efecto && <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${efecto.clase}`}>{efecto.etiqueta}</span>}
-                      {alerta.puntaje && <NivelBadge nivel={alerta.nivel} puntaje={alerta.puntaje} size="sm" />}
-                    </div>
-                  </div>
-                  <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs">
-                    <p className="flex items-center gap-1.5 font-semibold text-slate-900">
-                      <Lightbulb className="h-3.5 w-3.5 text-amber-600" />
-                      {regla?.accion || 'No hay una acción configurada para este tipo de evento.'}
-                    </p>
-                    <p className="mt-1 text-slate-600">
-                      Responsable: <strong>{regla?.area_responsable || 'Sin asignar'}</strong>
-                      {regla?.supuestos && <> · {regla.supuestos}</>}
-                    </p>
-                    {alerta.recomendacion_texto && <p className="mt-2 text-slate-700">{alerta.recomendacion_texto}</p>}
-                  </div>
-                  <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-                    <span className="mr-auto text-xs text-slate-500">Decisión: <strong className="capitalize text-slate-800">{alerta.decision}</strong></span>
-                    <button type="button" onClick={() => cambiarDecision(alerta.id, 'aceptada')}
-                      disabled={ocupado || alerta.decision === 'aceptada' || !permisos.puedeAprobarDecisiones}
-                      className="inline-flex items-center gap-1 rounded bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-40">
-                      <Check className="h-3.5 w-3.5" /> Aceptar
-                    </button>
-                    <button type="button" onClick={() => cambiarDecision(alerta.id, 'descartada')}
-                      disabled={ocupado || alerta.decision === 'descartada' || !permisos.puedeAprobarDecisiones}
-                      className="inline-flex items-center gap-1 rounded bg-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-300 disabled:opacity-40">
-                      <XCircle className="h-3.5 w-3.5" /> Descartar
-                    </button>
-                    {alerta.decision !== 'pendiente' && (
-                      <button type="button" onClick={() => cambiarDecision(alerta.id, 'pendiente')}
-                        disabled={ocupado || !permisos.puedeAprobarDecisiones}
-                        className="inline-flex items-center gap-1 px-2 py-1.5 text-xs text-slate-500 hover:text-slate-800 disabled:opacity-30">
-                        <RotateCcw className="h-3.5 w-3.5" /> Reabrir
-                      </button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
       </section>
     </div>
   );
