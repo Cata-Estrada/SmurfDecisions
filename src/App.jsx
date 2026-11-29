@@ -22,6 +22,7 @@ import MatrizDrivers from './pages/MatrizDrivers';
 import Recomendador from './pages/Recomendador';
 import CompraCacao from './pages/CompraCacao';
 import CentroActualizaciones from './pages/CentroActualizaciones';
+import Ayuda from './pages/Ayuda';
 
 export default function App() {
   return (
@@ -42,6 +43,7 @@ export default function App() {
             <Route path="recomendador" element={<Recomendador />} />
             <Route path="simulador" element={<CompraCacao />} />
             <Route path="actualizaciones" element={<CentroActualizaciones />} />
+            <Route path="ayuda" element={<Ayuda />} />
           </Route>
 
           {/* ── CATCH-ALL ── */}

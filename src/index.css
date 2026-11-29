@@ -150,3 +150,9 @@
 @media (prefers-reduced-motion: reduce) {
   .globo-pulso, .globo-arco { animation: none; }
 }
+
+/* Impresión (manual desde Ayuda): la página ocupa todo el alto y sin menú */
+@media print {
+  html, body, #root { height: auto; overflow: visible; background: #fff; }
+  .dashboard-shell, .dashboard-content, .dashboard-main { display: block; height: auto; max-height: none; overflow: visible; }
+}

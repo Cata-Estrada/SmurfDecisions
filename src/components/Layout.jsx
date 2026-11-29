@@ -17,7 +17,8 @@ import {
   LogOut,
   Database,
   Loader2,
-  Sprout
+  Sprout,
+  HelpCircle
 } from 'lucide-react';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { getConexionStatus } from '../lib/dataService';
@@ -31,6 +32,7 @@ const NAV_ITEMS = [
   { path: '/dashboard/recomendador',    label: 'Recomendador',       icon: CheckSquare },
   { path: '/dashboard/simulador',       label: 'Simulador',          icon: SlidersHorizontal },
   { path: '/dashboard/actualizaciones', label: 'Actualizaciones',    icon: RefreshCw },
+  { path: '/dashboard/ayuda',           label: 'Ayuda',              icon: HelpCircle },
 ];
 
 const ROL_ETIQUETA = { gerente: 'Gerente', analista: 'Analista', consultor: 'Consultor' };
@@ -98,7 +100,7 @@ export default function Layout() {
 
       <aside
         className={`
-          dashboard-sidebar fixed inset-y-0 left-0 z-40 w-60 border-r border-slate-200 bg-white
+          dashboard-sidebar fixed inset-y-0 left-0 z-40 w-60 border-r border-slate-200 bg-white print:hidden
           transform transition-transform duration-300 ease-in-out
           lg:relative lg:z-auto lg:translate-x-0
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
@@ -167,7 +169,7 @@ export default function Layout() {
       </aside>
 
       <div className="dashboard-content min-w-0">
-        <header className="flex h-16 shrink-0 items-center gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
+        <header className="flex h-16 shrink-0 items-center gap-4 border-b border-slate-200 bg-white px-4 sm:px-6 print:hidden">
           <button
             onClick={() => setSidebarOpen(true)}
             className="-ml-1 p-1 text-slate-500 hover:text-tinta lg:hidden"

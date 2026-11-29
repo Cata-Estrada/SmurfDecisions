@@ -1,346 +1,166 @@
 // ==============================================================================
-// AgroDecisions · Compra de cacao para Coagropacífico
+// AgroDecisions · Compra de cacao para Coagropacífico (portada)
 // ==============================================================================
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  TrendingUp,
-  ShieldCheck,
-  Zap,
-  BarChart3,
-  Globe,
   ArrowRight,
-  CheckCircle2,
-  Calculator,
+  CheckSquare,
+  Compass,
+  Globe2,
+  LayoutDashboard,
   RefreshCw,
-  ChevronRight
+  SlidersHorizontal
 } from 'lucide-react';
+import Globo from '../components/Globo';
+import { Marca } from '../components/AuthMarco';
 
-const FEATURES = [
-  {
-    icon: TrendingUp,
-    color: 'text-blue-600',
-    bg: 'bg-blue-50 border-blue-200',
-    title: 'Referencia de precio del cacao',
-    desc: 'Consulta el futuro internacional de cacao ICE y revisa su cotización e historial diario como referencia para el plan de compras.'
-  },
-  {
-    icon: Globe,
-    color: 'text-indigo-600',
-    bg: 'bg-indigo-50 border-indigo-200',
-    title: 'TRM oficial sugerida',
-    desc: 'Consulta la tasa certificada por la Superintendencia Financiera, con su periodo de vigencia. La cooperativa decide si la aplica.'
-  },
-  {
-    icon: Calculator,
-    color: 'text-emerald-600',
-    bg: 'bg-emerald-50 border-emerald-200',
-    title: 'Compra por calidad',
-    desc: 'Define diferenciales, volúmenes y costos de acopio para visualizar el precio estimado por kilogramo.'
-  },
-  {
-    icon: ShieldCheck,
-    color: 'text-amber-600',
-    bg: 'bg-amber-50 border-amber-200',
-    title: 'Acceso por roles',
-    desc: 'Los datos de compra se aíslan por empresa y cada usuario consulta o modifica información según sus permisos.'
-  },
-  {
-    icon: RefreshCw,
-    color: 'text-cyan-700',
-    bg: 'bg-cyan-50 border-cyan-200',
-    title: 'Parámetros bajo control',
-    desc: 'Las referencias externas son orientativas: los parámetros de operación y la decisión final permanecen en manos de la cooperativa.'
-  },
-  {
-    icon: BarChart3,
-    color: 'text-violet-600',
-    bg: 'bg-violet-50 border-violet-200',
-    title: 'Capital y cobertura',
-    desc: 'Estima el capital requerido, la cobertura de caja y la brecha con los parámetros que establezca Coagropacífico.'
-  }
+const LUGARES = [
+  { clave: 'ci', nombre: 'Costa de Marfil', lat: 7.54, lng: -5.55, color: '#D94A2B', pulsa: true, cantidad: 1, etiqueta: 'sequía en la cosecha', efecto: '#D94A2B', texto: 'Sequía en Costa de Marfil → menos oferta → la bolsa sube → tu kilo se encarece.' },
+  { clave: 'ny', nombre: 'Nueva York', lat: 40.71, lng: -74.01, color: '#E0A21A', pulsa: false, cantidad: 1, etiqueta: 'bolsa de cacao', efecto: '#1F9D74', texto: 'Fondos venden en Nueva York → la bolsa baja → ventana para comprar más barato.' },
+  { clave: 'br', nombre: 'Bruselas', lat: 50.85, lng: 4.35, color: '#E0A21A', pulsa: false, cantidad: 1, etiqueta: 'ley EUDR', efecto: '#E0A21A', texto: 'La UE fija la EUDR → compradores piden trazabilidad → hay que georreferenciar fincas.' },
+  { clave: 'gh', nombre: 'Ghana', lat: 7.95, lng: -1.02, color: '#D94A2B', pulsa: true, cantidad: 1, etiqueta: 'pagos atrasados', efecto: '#D94A2B', texto: 'Ghana atrasa pagos → llega menos grano a puerto → presión al alza en la bolsa.' }
 ];
 
-const BENEFITS = [
-  'Datos de la cooperativa protegidos con RLS en Supabase',
-  'Roles diferenciados: Consultor, Analista y Gerente',
-  'Cálculos y parámetros ajustables al contexto cacaotero',
-  'Decisiones de compra basadas en referencias transparentes',
-  'Control de la cooperativa sobre los parámetros y resultados'
+const PASOS = [
+  { n: '1', titulo: 'Lee el mundo', texto: 'Cada 6 horas n8n trae noticias del cacao y Gemini las clasifica por driver, nivel y efecto en el precio.' },
+  { n: '2', titulo: 'Lo pasa a pesos', texto: 'Con la bolsa, la TRM y tus calidades calcula el precio por kilo, el capital que hace falta y cuánto cubre la caja.' },
+  { n: '3', titulo: 'Recomienda cuándo comprar', texto: 'Cruza el precio frente a sus últimos 90 días con la caja y aplica reglas que la cooperativa puede ajustar.' }
 ];
 
-const COOPERATIVA = {
-  sigla: 'CP',
-  nombre: 'Coagropacífico',
-  sector: 'Cooperativa de productores de cacao',
-  color: 'from-emerald-600 to-teal-700'
-};
+const MODULOS = [
+  { icono: LayoutDashboard, titulo: 'Panel de compra', texto: 'Veredicto del día, caja frente a capital y alertas.' },
+  { icono: Globe2, titulo: 'Noticias', texto: 'El globo muestra dónde pasa cada hecho y cómo llega a Tumaco.' },
+  { icono: Compass, titulo: 'Drivers', texto: 'Seis fuerzas que mueven el precio, con su equivalente PESTEL.' },
+  { icono: CheckSquare, titulo: 'Recomendador', texto: 'Reglas de precio × caja y decisiones sobre las noticias.' },
+  { icono: SlidersHorizontal, titulo: 'Simulador', texto: '¿Y si la bolsa o el dólar suben 10 %? El capital al instante.' },
+  { icono: RefreshCw, titulo: 'Actualizaciones', texto: 'Caja, plan de compras, precio diario y estado de n8n.' }
+];
+
+const ROLES = [
+  { rol: 'Consultor', puede: 'Consulta precios, alertas y resultados.' },
+  { rol: 'Analista', puede: 'Califica noticias y edita parámetros, caja y plan.' },
+  { rol: 'Gerente', puede: 'Decide sobre las alertas, ajusta reglas y ejecuta flujos.' }
+];
 
 export default function Landing() {
-  const [visible, setVisible] = useState(false);
+  const [indice, setIndice] = useState(0);
+  const lugar = LUGARES[indice];
 
   useEffect(() => {
-    const t = setTimeout(() => setVisible(true), 50);
-    return () => clearTimeout(t);
+    const reducido = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reducido) return undefined;
+    const id = window.setInterval(() => setIndice((i) => (i + 1) % LUGARES.length), 5000);
+    return () => window.clearInterval(id);
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 overflow-x-hidden">
-      {/* ── NAVBAR ── */}
-      <nav className="sticky top-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          {/* Logo */}
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center font-black text-xs text-white shadow-lg shadow-blue-900/40">
-              AD
-            </div>
-            <span className="font-bold text-slate-900 text-sm tracking-tight">
-              Agro<span className="text-blue-600">Decisions</span>
-            </span>
-          </div>
-
-          {/* Nav links desktop */}
-          <div className="hidden md:flex items-center gap-6 text-sm text-slate-600">
-            <a href="#funcionalidades" className="hover:text-slate-900 transition-colors">Herramientas</a>
-            <a href="#beneficios" className="hover:text-slate-900 transition-colors">Beneficios</a>
-            <a href="#cooperativa" className="hover:text-slate-900 transition-colors">Cooperativa</a>
-          </div>
-
-          {/* CTA */}
-          <div className="flex items-center gap-2">
-            <Link
-              to="/login"
-              className="px-3 py-1.5 text-sm text-slate-700 hover:text-slate-950 transition-colors font-medium"
-            >
-              Iniciar sesión
-            </Link>
-            <Link
-              to="/registro"
-              className="px-4 py-1.5 text-sm bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-lg transition-colors shadow-lg shadow-blue-900/30"
-            >
-              Solicitar acceso
+    <div className="min-h-screen bg-fondo text-tinta">
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-5">
+          <Marca />
+          <nav aria-label="Secciones" className="ml-6 hidden gap-6 text-sm text-slate-600 md:flex">
+            <a href="#como" className="hover:text-tinta">Cómo funciona</a>
+            <a href="#modulos" className="hover:text-tinta">Módulos</a>
+            <a href="#roles" className="hover:text-tinta">Roles</a>
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            <Link to="/registro" className="hidden min-h-[40px] items-center rounded-lg px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 sm:inline-flex">Solicitar acceso</Link>
+            <Link to="/login" className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700">
+              Entrar <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </div>
-      </nav>
+      </header>
 
-      {/* ── HERO ── */}
-      <section className="relative min-h-[88vh] flex items-center overflow-hidden bg-gradient-to-b from-white via-blue-50/40 to-slate-50">
-        {/* Background glow */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[700px] h-[500px] bg-blue-600/10 rounded-full blur-[100px]" />
-          <div className="absolute bottom-0 right-0 w-[400px] h-[400px] bg-indigo-700/10 rounded-full blur-[80px]" />
-          {/* Grid lines */}
-          <div
-            className="absolute inset-0 opacity-[0.025]"
-            style={{
-              backgroundImage: 'linear-gradient(rgba(15,23,42,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,.08) 1px, transparent 1px)',
-              backgroundSize: '60px 60px'
-            }}
-          />
-        </div>
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-20 lg:py-28 w-full">
-          <div className="max-w-4xl mx-auto text-center">
-            {/* Badge */}
-            <div
-              className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-800 text-xs font-semibold mb-6 transition-all duration-700 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
-            >
-              <Zap className="w-3.5 h-3.5" />
-              Herramienta de compra de cacao · Coagropacífico
-            </div>
-
-            {/* Heading */}
-            <h1
-              className={`text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight mb-6 text-slate-950 transition-all duration-700 delay-100 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
-            >
-              Planea la compra de cacao{' '}
-              <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 bg-clip-text text-transparent">
-                con mejores referencias
-              </span>{' '}
+      <main>
+        {/* Portada */}
+        <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-14 lg:grid-cols-2 lg:py-20">
+          <div>
+            <p className="text-sm font-semibold text-marca-700">Coagropacífico · Tumaco, Nariño</p>
+            <h1 className="mt-3 font-display text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl">
+              De la bolsa de Nueva York al kilo en Tumaco.
             </h1>
-
-            {/* Subtitle */}
-            <p
-              className={`text-lg sm:text-xl text-slate-600 max-w-2xl mx-auto mb-10 leading-relaxed transition-all duration-700 delay-150 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
-            >
-              AgroDecisions reúne referencias de precio, TRM oficial sugerida y parámetros de compra para ayudar a Coagropacífico a estimar costos, capital y cobertura por calidad.
+            <p className="mt-5 max-w-lg text-lg text-slate-600">
+              Cuánto capital necesita la cooperativa para comprar cacao al precio de hoy, y si conviene comprar ahora. Reglas claras, no pronósticos.
             </p>
-
-            {/* CTAs */}
-            <div
-              className={`flex flex-col sm:flex-row items-center justify-center gap-3 transition-all duration-700 delay-200 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
-            >
-              <Link
-                to="/login"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl shadow-lg shadow-blue-900/40 transition-all hover:scale-[1.02] active:scale-[0.98]"
-              >
-                Acceder al Dashboard
-                <ArrowRight className="w-4 h-4" />
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link to="/login" className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-marca-600 px-6 font-semibold text-white hover:bg-marca-700">
+                Entrar al panel <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link
-                to="/registro"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-semibold rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98]"
-              >
-                Solicitar acceso
-              </Link>
+              <a href="#como" className="inline-flex min-h-[48px] items-center rounded-xl border border-slate-300 bg-white px-6 font-semibold text-slate-700 hover:bg-slate-50">
+                Cómo funciona
+              </a>
             </div>
           </div>
 
-          <div className={`mt-16 grid grid-cols-2 sm:grid-cols-4 gap-px bg-slate-200 rounded-2xl overflow-hidden border border-slate-200 max-w-3xl mx-auto transition-all duration-700 delay-300 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
-            {[
-              { value: '1', label: 'Cooperativa: Coagropacífico' },
-              { value: '5 años', label: 'Historial diario de cacao' },
-              { value: 'TRM', label: 'Tasa oficial sugerida' },
-              { value: 'RLS', label: 'Aislamiento en base de datos' }
-            ].map((item) => (
-              <div key={item.label} className="bg-white px-4 py-5 text-center">
-                <div className="text-2xl font-extrabold text-slate-900">{item.value}</div>
-                <div className="text-xs text-slate-500 mt-1">{item.label}</div>
-              </div>
+          <div className="mx-auto w-full max-w-[420px]">
+            <Globo
+              lugares={LUGARES}
+              seleccionado={lugar.clave}
+              onSeleccionar={(clave) => setIndice(LUGARES.findIndex((l) => l.clave === clave))}
+              arcoColor={lugar.efecto}
+            />
+            <p className="mt-3 min-h-[44px] rounded-xl bg-white px-4 py-3 text-center text-sm text-slate-700 ring-1 ring-slate-200" aria-live="polite">
+              <strong className="text-tinta">{lugar.nombre}:</strong> {lugar.texto}
+            </p>
+            <p className="mt-2 text-center text-xs text-slate-500">Ejemplos ilustrativos · toca un punto</p>
+          </div>
+        </section>
+
+        {/* Cómo funciona */}
+        <section id="como" className="scroll-mt-20 border-y border-slate-200 bg-white">
+          <div className="mx-auto max-w-6xl px-5 py-16">
+            <h2 className="font-display text-3xl font-bold tracking-tight">Cómo funciona</h2>
+            <ol className="mt-8 grid gap-6 md:grid-cols-3">
+              {PASOS.map((paso) => (
+                <li key={paso.n} className="rounded-2xl bg-fondo p-6">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-marca-600 font-display font-bold text-white">{paso.n}</span>
+                  <h3 className="mt-4 font-display text-xl font-semibold">{paso.titulo}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{paso.texto}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* Módulos */}
+        <section id="modulos" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-16">
+          <h2 className="font-display text-3xl font-bold tracking-tight">Seis módulos, una pregunta</h2>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {MODULOS.map(({ icono: Icono, titulo, texto }) => (
+              <article key={titulo} className="rounded-2xl border border-slate-200 bg-white p-5">
+                <Icono className="h-6 w-6 text-marca-600" aria-hidden="true" />
+                <h3 className="mt-3 font-display text-lg font-semibold">{titulo}</h3>
+                <p className="mt-1 text-sm text-slate-600">{texto}</p>
+              </article>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ── FUNCIONALIDADES ── */}
-      <section id="funcionalidades" className="py-20 sm:py-24 bg-white border-t border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="text-center mb-14">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-800 text-xs font-semibold mb-4">
-              <BarChart3 className="w-3.5 h-3.5" />
-              Herramientas para la compra
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900">
-              Del precio de referencia al plan de compra
-            </h2>
-            <p className="text-slate-600 mt-3 max-w-xl mx-auto">
-              Consulta referencias internacionales y combina sus valores con los parámetros de calidad, volumen y caja definidos por la cooperativa.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {FEATURES.map((f, i) => {
-              const Icon = f.icon;
-              return (
-                <div
-                  key={f.title}
-                  className="group bg-white border border-slate-200 rounded-2xl p-6 hover:border-blue-300 hover:bg-slate-50 transition-all duration-300 shadow-sm"
-                  style={{ animationDelay: `${i * 80}ms` }}
-                >
-                  <div className={`w-10 h-10 rounded-xl border flex items-center justify-center mb-4 ${f.bg}`}>
-                    <Icon className={`w-5 h-5 ${f.color}`} />
-                  </div>
-                  <h3 className="font-bold text-slate-900 text-sm mb-2">{f.title}</h3>
-                  <p className="text-slate-600 text-sm leading-relaxed">{f.desc}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section id="beneficios" className="py-20 sm:py-24 border-t border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
+        {/* Roles */}
+        <section id="roles" className="scroll-mt-20 bg-marca-800 text-white">
+          <div className="mx-auto grid max-w-6xl gap-8 px-5 py-16 lg:grid-cols-[1fr_2fr] lg:items-center">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold mb-5">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Seguridad y control de la cooperativa
-              </div>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mb-5">
-                Diseñada para las decisiones de compra de cacao
-              </h2>
-              <p className="text-slate-600 mb-8 leading-relaxed">
-                AgroDecisions organiza la información de compra de Coagropacífico con acceso por roles. Las referencias externas orientan el análisis; la cooperativa conserva el control de sus parámetros y decisiones.
-              </p>
-              <div className="space-y-3">
-                {BENEFITS.map((benefit) => (
-                  <div key={benefit} className="flex items-start gap-3">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                    <span className="text-sm text-slate-700">{benefit}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-8">
-                <Link
-                  to="/login"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm rounded-xl transition-colors"
-                >
-                  Iniciar sesión <ChevronRight className="w-4 h-4" />
-                </Link>
-              </div>
+              <h2 className="font-display text-3xl font-bold tracking-tight">Cada quien ve lo que le toca</h2>
+              <p className="mt-3 text-marca-100">Los datos de la cooperativa se aíslan en Supabase y cada rol tiene sus permisos.</p>
             </div>
-            <div className="hidden lg:block">
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-sm">
-                <div className="flex items-center gap-2 pb-3 border-b border-slate-200">
-                  <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                  <span className="text-sm font-semibold text-slate-900">Acceso según el rol</span>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {ROLES.map((r) => (
+                <div key={r.rol} className="rounded-2xl bg-white/10 p-5">
+                  <p className="font-display text-lg font-semibold">{r.rol}</p>
+                  <p className="mt-1 text-sm text-marca-100">{r.puede}</p>
                 </div>
-                {[
-                  { rol: 'Consultor', color: 'bg-slate-600', permisos: 'Consulta precios y resultados' },
-                  { rol: 'Analista', color: 'bg-blue-600', permisos: 'Edita parámetros y calidades' },
-                  { rol: 'Gerente', color: 'bg-emerald-600', permisos: 'Administra el plan de compra' }
-                ].map((item) => (
-                  <div key={item.rol} className="bg-slate-50 rounded-xl p-4 border border-slate-200">
-                    <span className={`px-2 py-0.5 text-[10px] font-black uppercase rounded text-white ${item.color}`}>{item.rol}</span>
-                    <p className="mt-2 text-xs text-slate-600">{item.permisos}</p>
-                  </div>
-                ))}
-              </div>
+              ))}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
-      <section id="cooperativa" className="py-16 bg-blue-50/60 border-t border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-50 border border-violet-200 text-violet-800 text-xs font-semibold mb-5">
-            <Globe className="w-3.5 h-3.5" />
-            Cooperativa participante
-          </div>
-          <h2 className="text-3xl font-extrabold text-slate-900 mb-4">Diseñada para Coagropacífico</h2>
-          <p className="text-slate-600 max-w-xl mx-auto mb-8">
-            Cada cuenta recibe un rol y consulta los datos autorizados de la cooperativa.
-          </p>
-          <div className="max-w-md mx-auto bg-white border border-slate-200 rounded-2xl p-6 text-center shadow-sm">
-            <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${COOPERATIVA.color} flex items-center justify-center text-white font-black text-lg mx-auto mb-4 shadow-lg`}>
-              {COOPERATIVA.sigla}
-            </div>
-            <div className="font-bold text-slate-900 text-sm mb-1">{COOPERATIVA.nombre}</div>
-            <div className="text-xs text-slate-600">{COOPERATIVA.sector}</div>
-          </div>
-        </div>
-      </section>
-
-      <section className="py-16 border-t border-slate-200 bg-white">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center mx-auto mb-6 shadow-lg shadow-blue-900/20">
-            <TrendingUp className="w-7 h-7 text-white" />
-          </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mb-4">
-            Planea mejor la compra de cacao
-          </h2>
-          <p className="text-slate-600 mb-8 text-lg">
-            Ingresa con tu cuenta activa de Coagropacífico para consultar los datos autorizados.
-          </p>
-          <Link
-            to="/login"
-            className="inline-flex items-center justify-center gap-2 px-7 py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl transition-colors"
-          >
-            Acceder al panel <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-      </section>
-
-      {/* ── FOOTER ── */}
-      <footer className="border-t border-slate-200 py-8 bg-slate-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-          <div className="flex items-center gap-2">
-            <div className="w-5 h-5 rounded bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white font-black text-[9px]">AD</div>
-            <span>AgroDecisions &copy; 2026</span>
-          </div>
-          <span>Compra de cacao · Coagropacífico</span>
+      <footer className="border-t border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-sm text-slate-500">
+          <span>AgroDecisions © 2026 · Compra de cacao para Coagropacífico</span>
+          <Link to="/login" className="font-semibold text-marca-700 hover:text-marca-800">Entrar</Link>
         </div>
       </footer>
     </div>
