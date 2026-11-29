@@ -306,7 +306,22 @@ export async function eliminarCalidadCacao(id, empresaId) {
   throwIfError(error, 'No se pudo eliminar la calidad de cacao');
 }
 
-export async function getPrecioCacaoMercado({ includeTrm = true, includeLondres = true } = {}) {
+// La barra de cotizaciones y el panel piden la misma cotización al abrir la app:
+// se comparte una sola llamada durante unos segundos.
+const CACHE_MERCADO_MS = 30 * 1000;
+const cacheMercado = new Map();
+
+export function getPrecioCacaoMercado({ includeTrm = true, includeLondres = true } = {}) {
+  const clave = `${includeTrm}|${includeLondres}`;
+  const guardado = cacheMercado.get(clave);
+  if (guardado && Date.now() - guardado.creado < CACHE_MERCADO_MS) return guardado.promesa;
+  const promesa = consultarPrecioCacaoMercado({ includeTrm, includeLondres })
+    .catch((error) => { cacheMercado.delete(clave); throw error; });
+  cacheMercado.set(clave, { creado: Date.now(), promesa });
+  return promesa;
+}
+
+async function consultarPrecioCacaoMercado({ includeTrm, includeLondres }) {
   if (!isSupabaseConfigured || !supabase) {
     throw new Error('Supabase no está configurado. No se puede consultar la cotización del cacao.');
   }
