@@ -364,7 +364,31 @@ async function consultarPrecioCacaoMercado({ includeTrm, includeLondres }) {
       'La Edge Function respondió, pero su formato no coincide con la versión Yahoo del gráfico. Vuelve a desplegar "precio-cacao" desde supabase/functions/precio-cacao/index.ts.'
     );
   }
-  return data;
+  return conPrecioMasReciente(data);
+}
+
+/**
+ * Yahoo a veces deja el "precio actual" (regularMarketPrice) varios días atrás
+ * mientras la serie diaria ya trae cierres nuevos. Si el último cierre es más
+ * reciente que la cotización, se usa ese cierre, para que el precio por kilo,
+ * el capital y el nivel del precio salgan del mismo dato.
+ */
+export function conPrecioMasReciente(data) {
+  const puntos = [...data.points].sort((a, b) => a.timestamp - b.timestamp);
+  const ultimo = puntos[puntos.length - 1];
+  if (!ultimo || ultimo.timestamp <= data.quote.timestamp) return data;
+  const anterior = puntos[puntos.length - 2];
+  return {
+    ...data,
+    quote: {
+      ...data.quote,
+      price: ultimo.price,
+      timestamp: ultimo.timestamp,
+      changePercent: anterior ? (ultimo.price - anterior.price) / anterior.price * 100 : null,
+      cotizacionYahoo: { price: data.quote.price, timestamp: data.quote.timestamp },
+      ajustadoAlCierre: true
+    }
+  };
 }
 
 export async function guardarReglaCompra(empresaId, regla) {

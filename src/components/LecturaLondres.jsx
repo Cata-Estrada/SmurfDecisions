@@ -39,9 +39,13 @@ export default function LecturaLondres({ londres, compacta = false }) {
         Futuro de Londres: <strong>£{mostrarNumero(londres.gbpT)}/t</strong>
         {londres.usdT && <> ≈ <strong>US$ {mostrarNumero(londres.usdT, { maximumFractionDigits: 0 })}/t</strong> (GBP/USD {mostrarNumero(londres.gbpUsd, { maximumFractionDigits: 4 })})</>}
         {' '}al {fechaCorta(londres.fecha)}.
-        {' '}Nueva York ese día: US$ {mostrarNumero(londres.nyUsdT)}/t
-        {diferencia !== null && <> · Londres {diferencia >= 0 ? 'por encima' : 'por debajo'} {mostrarPorcentaje(Math.abs(diferencia))}</>}.
-        {' '}Precio diario ICCO: US$ {mostrarNumero(londres.iccoUsdT)}/t.
+        {londres.nyUsdT > 0 && (
+          <>
+            {' '}Nueva York ese día: US$ {mostrarNumero(londres.nyUsdT)}/t
+            {diferencia !== null && <> · Londres {diferencia >= 0 ? 'por encima' : 'por debajo'} {mostrarPorcentaje(Math.abs(diferencia))}</>}.
+          </>
+        )}
+        {londres.iccoUsdT > 0 && <>{' '}Precio diario ICCO: US$ {mostrarNumero(londres.iccoUsdT)}/t.</>}
       </p>
       <p className="mt-1 text-[11px] text-slate-500">
         Fuente: ICCO (Organización Internacional del Cacao), publicada con algunos días de retraso. Es una referencia de contraste; los cálculos usan Nueva York.
