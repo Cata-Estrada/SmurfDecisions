@@ -64,7 +64,7 @@ export default function EscenariosCapital({ configuracion, calidades, precioActu
             key={atajo.etiqueta}
             type="button"
             onClick={() => setVariaciones(atajo.valores)}
-            className="rounded-full border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="min-h-[36px] rounded-full border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:border-slate-400"
           >
             {atajo.etiqueta}
           </button>
@@ -72,14 +72,14 @@ export default function EscenariosCapital({ configuracion, calidades, precioActu
         <button
           type="button"
           onClick={() => setVariaciones(SIN_CAMBIO)}
-          className="inline-flex items-center gap-1 rounded-full border border-slate-300 px-3 py-1 text-xs font-medium text-slate-500 hover:bg-slate-50"
+          className="inline-flex min-h-[36px] items-center gap-1 rounded-full px-3 text-sm font-medium text-slate-500 hover:text-tinta"
         >
           <RotateCcw className="h-3 w-3" />
           Restablecer
         </button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
         {CONTROLES.map((control) => (
           <div key={control.campo}>
             <div className="mb-1 flex items-center justify-between text-xs">
@@ -96,7 +96,7 @@ export default function EscenariosCapital({ configuracion, calidades, precioActu
               step="1"
               value={variaciones[control.campo]}
               onChange={(event) => setVariaciones((prev) => ({ ...prev, [control.campo]: Number(event.target.value) }))}
-              className="w-full accent-emerald-700"
+              className="w-full accent-marca-600"
             />
             <div className="flex justify-between text-[10px] text-slate-400">
               <span>{control.min} %</span>
@@ -107,7 +107,7 @@ export default function EscenariosCapital({ configuracion, calidades, precioActu
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[520px] text-left text-xs">
+        <table className="w-full min-w-[420px] text-left text-sm">
           <thead className="border-b border-slate-200 text-[10px] uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-2 py-2" />
@@ -143,7 +143,7 @@ export default function EscenariosCapital({ configuracion, calidades, precioActu
         </table>
       </div>
 
-      <div className="flex items-start gap-2 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+      <div className="flex items-start gap-2 rounded-xl bg-fondo p-3 text-sm text-slate-700">
         <SlidersHorizontal className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
         <div>
           {cambioCapital === 0 ? (

@@ -30,16 +30,16 @@ function fechaDeTimestamp(ms) {
   return new Date(ms - 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
-const inputClass = 'w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 disabled:bg-slate-100';
-const labelClass = 'mb-1 block text-[11px] font-medium text-slate-600';
+const inputClass = 'w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-tinta focus:border-marca-600 focus:outline-none focus:ring-1 focus:ring-marca-600 disabled:bg-slate-100';
+const labelClass = 'mb-1 block text-xs font-medium text-slate-600';
 
 function Seccion({ icono: Icono, titulo, descripcion, children }) {
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+    <section className="rounded-2xl border border-slate-200 bg-white p-5">
       <div className="mb-4 flex items-start gap-2 border-b border-slate-100 pb-3">
-        <Icono className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+        <Icono className="mt-1 h-4 w-4 shrink-0 text-marca-600" />
         <div>
-          <h3 className="text-sm font-bold text-slate-900">{titulo}</h3>
+          <h3 className="font-display text-base font-semibold text-tinta">{titulo}</h3>
           <p className="mt-0.5 text-xs text-slate-500">{descripcion}</p>
         </div>
       </div>
@@ -123,7 +123,7 @@ function PrecioDiario({ empresaId, puedeEditar }) {
         </div>
         <button type="button" onClick={() => guardar(form, 'Registro manual')}
           disabled={!puedeEditar || ocupado || !form.fecha || !(Number(form.valor) > 0)}
-          className="inline-flex items-center justify-center gap-1 rounded bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50">
+          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700 disabled:opacity-50">
           <Save className="h-3.5 w-3.5" /> Guardar
         </button>
         <button type="button" onClick={traerDeYahoo} disabled={!puedeEditar || ocupado}
@@ -133,7 +133,7 @@ function PrecioDiario({ empresaId, puedeEditar }) {
       </div>
       <Mensaje mensaje={mensaje} />
       {valores.length > 0 && (
-        <table className="mt-4 w-full text-left text-xs">
+        <table className="mt-4 w-full text-left text-sm">
           <thead className="text-[10px] uppercase tracking-wide text-slate-500">
             <tr><th className="py-1">Fecha</th><th className="py-1">Bolsa</th><th className="py-1 text-right">Precio</th><th className="py-1">Fuente</th></tr>
           </thead>
@@ -197,20 +197,20 @@ function Caja({ empresaId, usuarioId, puedeEditar }) {
         </div>
         <button type="button" onClick={guardar}
           disabled={!puedeEditar || ocupado || !form.fecha || form.disponible_cop === '' || Number(form.disponible_cop) < 0}
-          className="inline-flex items-center justify-center gap-1 rounded bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50">
+          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700 disabled:opacity-50">
           <Save className="h-3.5 w-3.5" /> Registrar
         </button>
       </div>
       <Mensaje mensaje={mensaje} />
       {historial.length > 0 && (
-        <table className="mt-4 w-full text-left text-xs">
+        <table className="mt-4 w-full text-left text-sm">
           <thead className="text-[10px] uppercase tracking-wide text-slate-500">
             <tr><th className="py-1">Fecha</th><th className="py-1 text-right">Disponible</th><th className="py-1 pl-4">Nota</th></tr>
           </thead>
           <tbody className="divide-y divide-slate-100 tabular-nums">
             {historial.map((fila, i) => (
               <tr key={fila.id}>
-                <td className="py-1.5">{formatearFechaPublicacion(fila.fecha)}{i === 0 && <span className="ml-2 rounded bg-emerald-100 px-1.5 text-[10px] font-semibold text-emerald-800">Vigente</span>}</td>
+                <td className="py-1.5">{formatearFechaPublicacion(fila.fecha)}{i === 0 && <span className="ml-2 rounded bg-marca-50 px-1.5 text-[10px] font-semibold text-marca-700">Vigente</span>}</td>
                 <td className="py-1.5 text-right font-semibold">{mostrarPesos(fila.disponible_cop)}</td>
                 <td className="py-1.5 pl-4 text-slate-500">{fila.nota || '—'}</td>
               </tr>
@@ -270,7 +270,7 @@ function PlanCompras({ empresaId, puedeEditar }) {
     >
       {calidades.length === 0 ? (
         <p className="text-xs text-slate-500">
-          Primero registra las calidades en el <Link to="/dashboard/simulador" className="font-semibold text-emerald-700 underline">simulador de capital</Link>.
+          Primero registra las calidades en el <Link to="/dashboard/simulador" className="font-semibold text-marca-700 underline">simulador de capital</Link>.
         </p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-[1.2fr_1fr_1fr_2fr_auto] sm:items-end">
@@ -299,7 +299,7 @@ function PlanCompras({ empresaId, puedeEditar }) {
           </div>
           <button type="button" onClick={agregar}
             disabled={!puedeEditar || ocupado || !form.calidad_id || !form.fecha_objetivo || !(Number(form.volumen_kg) > 0)}
-            className="inline-flex items-center justify-center gap-1 rounded bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50">
+            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-marca-600 px-4 text-sm font-semibold text-white hover:bg-marca-700 disabled:opacity-50">
             <Plus className="h-3.5 w-3.5" /> Agregar
           </button>
         </div>
@@ -356,19 +356,21 @@ export default function CargaDatosCompra() {
   const { empresaId, user, permisos } = useAuth();
   const puedeEditar = permisos.puedeEditarRiesgos;
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+    <div className="grid gap-5 xl:grid-cols-2">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between xl:col-span-2">
         <div>
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">Carga de datos de compra</h3>
+          <h2 className="font-display text-xl font-semibold text-tinta">Carga de datos</h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            Las calidades, la TRM y los umbrales se editan en el <Link to="/dashboard/simulador" className="font-semibold text-emerald-700 underline">simulador de capital</Link>.
+            Las calidades, la TRM y los umbrales se editan en el <Link to="/dashboard/simulador" className="font-semibold text-marca-700 underline">simulador de capital</Link>.
           </p>
         </div>
         {!puedeEditar && <span className="text-[11px] text-slate-500">Tu rol solo permite consultar.</span>}
       </div>
       <Caja empresaId={empresaId} usuarioId={user?.id} puedeEditar={puedeEditar} />
-      <PlanCompras empresaId={empresaId} puedeEditar={puedeEditar} />
       <PrecioDiario empresaId={empresaId} puedeEditar={puedeEditar} />
+      <div className="xl:col-span-2">
+        <PlanCompras empresaId={empresaId} puedeEditar={puedeEditar} />
+      </div>
     </div>
   );
 }

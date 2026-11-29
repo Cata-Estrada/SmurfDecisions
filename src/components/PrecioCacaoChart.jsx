@@ -68,7 +68,7 @@ function dibujarGrafica(puntos) {
         </g>
       ))}
       {puntos.length > 1 && (
-        <polyline points={linea} fill="none" stroke="#047857" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+        <polyline points={linea} fill="none" stroke="#0F766E" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
       )}
       {coordenadas.map(({ x, y, punto, indice }) => (
         <circle
@@ -76,7 +76,7 @@ function dibujarGrafica(puntos) {
           cx={x}
           cy={y}
           r={indice === coordenadas.length - 1 ? 5 : 2}
-          fill="#047857"
+          fill="#0F766E"
         >
           <title>{`${mostrarFecha(punto.timestamp, true)} · US$ ${formatoPrecio.format(punto.price)} / t`}</title>
         </circle>
@@ -148,11 +148,11 @@ export default function PrecioCacaoChart({ onDataChange }) {
   const cambio = cotizacion?.changePercent;
 
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
       <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Cacao · futuros ICE</p>
-          <h3 className="mt-1 text-sm font-bold text-slate-900">Precio internacional de referencia</h3>
+          <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Cacao · futuros ICE</p>
+          <h2 className="mt-1 font-display text-lg font-semibold text-tinta">Precio internacional de referencia</h2>
           <p className="mt-1 text-xs text-slate-500">Contrato continuo CC=F · cotización en USD por tonelada</p>
         </div>
         <div className="flex items-center gap-3">
@@ -163,7 +163,7 @@ export default function PrecioCacaoChart({ onDataChange }) {
                 <span className="ml-1 text-sm font-medium text-slate-500">/ t</span>
               </p>
               {Number.isFinite(cambio) && (
-                <p className={`text-xs font-semibold ${cambio >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                <p className={`text-xs font-semibold ${cambio >= 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
                   {cambio > 0 ? '+' : ''}{formatoPrecio.format(cambio)} % hoy
                 </p>
               )}
@@ -190,8 +190,8 @@ export default function PrecioCacaoChart({ onDataChange }) {
               type="button"
               onClick={() => setRango(indice)}
               aria-pressed={rango === indice}
-              className={`rounded px-2.5 py-1.5 text-xs font-semibold ${
-                rango === indice ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-slate-100'
+              className={`min-h-[34px] rounded-lg px-3 text-xs font-semibold ${
+                rango === indice ? 'bg-tinta text-white' : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
               {item.etiqueta}
@@ -212,7 +212,7 @@ export default function PrecioCacaoChart({ onDataChange }) {
           <button
             type="button"
             onClick={() => setRecarga((valor) => valor + 1)}
-            className="rounded-md bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+            className="rounded-lg bg-marca-600 px-3 py-2 text-sm font-semibold text-white hover:bg-marca-700"
           >
             Reintentar
           </button>
@@ -240,7 +240,7 @@ export default function PrecioCacaoChart({ onDataChange }) {
           href="https://finance.yahoo.com/quote/CC%3DF/"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 font-medium text-emerald-800 hover:text-emerald-950"
+          className="inline-flex shrink-0 items-center gap-1 font-medium text-marca-700 hover:text-marca-800"
         >
           Ver fuente <ExternalLink className="h-3 w-3" />
         </a>
